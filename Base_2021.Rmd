@@ -1,0 +1,57 @@
+---
+title: "Base_2021"
+output: html_document
+date: "2026-06-03"
+---
+```{r}
+setwd("C:/Users/user/Desktop/Universidad/2026-1/ESTADÍSITICA PARA EL ANÁLISIS POLÍTICO 2/SEMANA 11/Base_2021")
+library(rio)
+E2021=import("EG2021_Resultados_Congresal.xlsx")
+head(E2021)
+library(tidyverse)
+library(stringi)
+```
+
+```{r}
+str(E2021)
+```
+
+```{r}
+names(E2021) <- names(E2021) %>%
+  stri_trans_general("Latin-ASCII") %>%  # elimina tildes
+  tolower() %>%                          # minúsculas
+  trimws() %>%                           # elimina espacios al inicio/final
+  gsub("\\s+", "_", .)                   # reemplaza espacios por _
+```
+
+```{r}
+E2021 <- E2021 %>%
+  mutate(
+    distrito_electoral = recode(
+      distrito_electoral,
+      "RESIDENTES EN EL EXTRANJERO" = "LIMA",
+      "LIMA PROVINCIAS" = "LIMA"
+    )
+  )
+#para garantizar comparabilidad temporal, se homogeneizaron los distritos electorales a una estructura de 25 unidades territoriales.
+#datos fueron agregados en una sola categoría denominada Lima.
+```
+
+```{r}
+E2021_limpio <- E2021 %>%
+  filter(!organizacion_politica %in% c("VOTOS EN BLANCO", "VOTOS NULOS")) #limpiar la base de datos, eliminando los votos en blanco y nulos
+```
+
+```{r}
+NEP_distrito2021 <- E2021_limpio %>%
+  group_by(distrito_electoral) %>%
+  mutate(
+    p = votos / sum(votos)
+  ) %>%
+  summarise(
+    NEP2021 = 1 / sum(p^2),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(NEP2021))
+  head(NEP_distrito2021)
+```
